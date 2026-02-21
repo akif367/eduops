@@ -1,0 +1,174 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: eduops_postgres_prod
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-eduops}
+    volumes:
+      - postgres_data_prod:/var/lib/postgresql/data
+    networks:
+      - eduops_net
+    restart: always
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: eduops_rabbitmq_prod
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    networks:
+      - eduops_net
+    restart: always
+
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: api-gateway
+    container_name: eduops_gateway
+    depends_on:
+      - postgres
+      - rabbitmq
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env
+    networks:
+      - eduops_net
+    restart: always
+
+  auth-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: auth-service
+    container_name: eduops_auth
+    depends_on:
+      - postgres
+      - rabbitmq
+    env_file:
+      - .env
+    networks:
+      - eduops_net
+    restart: always
+
+  ai-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: ai-service
+    container_name: eduops_ai
+    depends_on:
+      - rabbitmq
+    env_file:
+      - .env
+    networks:
+      - eduops_net
+    restart: always
+
+  content-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: content-service
+    container_name: eduops_content
+    depends_on:
+      - postgres
+      - rabbitmq
+    env_file:
+      - .env
+    networks:
+      - eduops_net
+    restart: always
+
+  scheduling-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: scheduling-service
+    container_name: eduops_scheduling
+    depends_on:
+      - postgres
+      - rabbitmq
+    env_file:
+      - .env
+    networks:
+      - eduops_net
+    restart: always
+
+  finance-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: finance-service
+    container_name: eduops_finance
+    depends_on:
+      - postgres
+      - rabbitmq
+    env_file:
+      - .env
+    networks:
+      - eduops_net
+    restart: always
+
+  notification-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: notification-service
+    container_name: eduops_notification
+    depends_on:
+      - rabbitmq
+    env_file:
+      - .env
+    networks:
+      - eduops_net
+    restart: always
+
+  report-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: report-service
+    container_name: eduops_report
+    depends_on:
+      - rabbitmq
+    env_file:
+      - .env
+    networks:
+      - eduops_net
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: eduops_frontend
+    ports:
+      - "80:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1
+    networks:
+      - eduops_net
+    restart: always
+
+networks:
+  eduops_net:
+    driver: bridge
+
+volumes:
+  postgres_data_prod:
